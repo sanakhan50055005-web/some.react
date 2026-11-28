@@ -1,63 +1,89 @@
-import { Space, Button } from 'antd';
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/Auth';
+import { useEffect, useState } from 'react';
+import { Alert, message } from 'antd';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
 
 const Navbar = () => {
   const { isAuth, handleLogout } = useAuth();
   const navigate = useNavigate();
+  const [logoutNotice, setLogoutNotice] = useState(false);
 
-  const handleLogoutClick = () => {
-    handleLogout();
-    navigate('/auth/login');
+  useEffect(() => {
+    if (!logoutNotice) return undefined;
+
+    const timeoutId = window.setTimeout(() => setLogoutNotice(false), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [logoutNotice]);
+
+  const handleLogoutClick = async () => {
+    try {
+      await handleLogout();
+      setLogoutNotice(true);
+      navigate('/auth/login', { replace: true });
+    } catch (error) {
+      console.error('Unable to sign out.', error);
+      message.error('Unable to sign out. Please try again.');
+    }
   };
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
-      <div className="container-fluid">
-        <Link to="/" className="navbar-brand">Todos</Link>
-        <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-<span className="navbar-toggler-icon"></span>
-</button>
-        <div className="collapse navbar-collapse" id="navbarNav">
-          <ul className="navbar-nav me-auto mb-2 mb-lg-0">
-            <li className="nav-item">
-              <Link to="/" className ="nav-link active">Home</Link>
-            </li>
-            <li className="nav-item">
-              <Link to ="/about" className="nav-link" >About</Link>
-            </li>
-            <li className="nav-item">
-              <Link to="/contact" className="nav-link" >Contact</Link>
-            </li>
-          </ul>
-
-          <div className="d-flex gap-2">
-            <Space>
-             {isAuth ? (
-               <>
-                 <Button type="primary" className="bg bg-info" onClick={() => navigate('/dashboard')}>
-                   Dashboard
-                 </Button>
-                 <Button type="primary" size="large" danger onClick={handleLogoutClick}>
-                   Logout
-                 </Button>
-               </>
-             ) : (
-               <>
-                 <Button type="primary" className="bg bg-success" onClick={() => navigate('/auth/login')}>
-                   Login
-                 </Button>
-                 <Button type="primary" className="bg bg-info" onClick={() => navigate('/auth/register')}>
-                   Register
-                 </Button>
-               </>
-             )}
-           </Space>
-         </div>
+    <>
+      {logoutNotice && (
+        <Alert
+          className="app-auth-notice"
+          type="success"
+          showIcon
+          closable
+          message="Signed out successfully."
+          onClose={() => setLogoutNotice(false)}
+        />
+      )}
+      <nav className="navbar navbar-expand-lg navbar-light app-navbar">
+        <div className="container">
+          <Link to="/" className="navbar-brand app-brand" aria-label="Daymark home">
+            <span className="app-brand__mark" aria-hidden="true">d</span>
+            <span>daymark<span className="app-brand__period">.</span></span>
+          </Link>
+          <button
+            className="navbar-toggler app-navbar__toggle"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarNav"
+            aria-controls="navbarNav"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span className="navbar-toggler-icon" />
+          </button>
+          <div className="collapse navbar-collapse" id="navbarNav">
+            <ul className="navbar-nav mx-auto">
+              <li className="nav-item">
+                <NavLink to="/" end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Home</NavLink>
+              </li>
+              <li className="nav-item">
+                <NavLink to="/about" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>About</NavLink>
+              </li>
+              <li className="nav-item">
+                <NavLink to="/contact" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Contact</NavLink>
+              </li>
+            </ul>
+            <div className="app-navbar__actions">
+              {isAuth ? (
+                <>
+                  <Link className="navbar-workspace" to="/dashboard">My workspace <span aria-hidden="true">↗</span></Link>
+                  <button className="navbar-login" type="button" onClick={handleLogoutClick}>Sign out</button>
+                </>
+              ) : (
+                <>
+                  <Link className="navbar-login" to="/auth/login">Log in</Link>
+                  <Link className="button-primary button-primary--small" to="/auth/register">Get started <span aria-hidden="true">→</span></Link>
+                </>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 };
 
